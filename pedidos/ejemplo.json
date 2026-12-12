@@ -1,0 +1,18 @@
+{
+  "cliente": "Cliente de ejemplo",
+  "proyecto": "Figura trofeo",
+  "unidad": "mm",
+  "pruebas": [
+    {
+      "nombre": "Prueba 1",
+      "archivo": "modelos/ejemplo/prueba1.stl",
+      "nota": "Cabeza grande, base ancha"
+    },
+    {
+      "nombre": "Prueba 2",
+      "archivo": "modelos/ejemplo/prueba2.stl",
+      "nota": "Cabeza más chica",
+      "color": "#c9a46b"
+    }
+  ]
+}

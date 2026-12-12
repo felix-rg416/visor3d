@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Visor 3D · Revisión de modelos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="marca">Visor 3D</div>
+    <div class="proyecto">
+      <span id="nombre-cliente">Cargando…</span>
+      <span id="nombre-proyecto" class="tenue"></span>
+    </div>
+  </header>
+
+  <main id="visor">
+    <canvas id="lienzo"></canvas>
+
+    <div class="etiqueta-vista" data-vista="0">
+      <select class="selector-prueba" data-vista="0" aria-label="Elegir prueba"></select>
+      <p class="nota-prueba"></p>
+    </div>
+    <div class="etiqueta-vista oculto" data-vista="1">
+      <select class="selector-prueba" data-vista="1" aria-label="Elegir prueba a comparar"></select>
+      <p class="nota-prueba"></p>
+    </div>
+    <div id="divisor" class="oculto"></div>
+
+    <aside id="panel-medidas" class="oculto">
+      <h3>Medidas generales</h3>
+      <div id="lista-medidas"></div>
+    </aside>
+
+    <div id="cargando" class="oculto">Cargando modelo…</div>
+    <div id="mensaje-error" class="oculto"></div>
+
+    <p id="ayuda">Arrastra para girar · rueda o pellizco para zoom · clic derecho o dos dedos para mover</p>
+  </main>
+
+  <nav class="barra">
+    <div class="grupo">
+      <button class="btn modo activo" data-modo="ver">Ver</button>
+      <button class="btn modo" data-modo="dibujar">Dibujar</button>
+      <button class="btn modo" data-modo="medir">Medir</button>
+    </div>
+
+    <div class="grupo" id="opciones-dibujo" hidden>
+      <button class="color activo" data-color="#e5322d" aria-label="Rojo"></button>
+      <button class="color" data-color="#1f6feb" aria-label="Azul"></button>
+      <button class="color" data-color="#18a058" aria-label="Verde"></button>
+      <button class="color" data-color="#111111" aria-label="Negro"></button>
+      <input type="range" id="grosor" min="2" max="14" value="5" aria-label="Grosor">
+    </div>
+
+    <div class="grupo">
+      <button class="btn" id="btn-deshacer">Deshacer</button>
+      <button class="btn" id="btn-borrar">Borrar todo</button>
+    </div>
+
+    <div class="grupo">
+      <button class="btn interruptor" id="btn-comparar">Comparar</button>
+      <button class="btn interruptor" id="btn-medidas">Medidas</button>
+    </div>
+
+    <button class="btn primario" id="btn-captura">Capturar y enviar</button>
+  </nav>
+
+  <dialog id="modal-captura">
+    <form method="dialog" class="modal-contenido">
+      <h2>Tu captura</h2>
+      <label for="comentario">Comentario (aparece en la imagen)</label>
+      <textarea id="comentario" rows="3" placeholder="Ej: la cabeza está muy grande comparada con el cuerpo"></textarea>
+      <img id="vista-previa" alt="Vista previa de la captura">
+      <div class="acciones">
+        <button type="button" class="btn" id="btn-cerrar">Cerrar</button>
+        <button type="button" class="btn" id="btn-descargar">Descargar</button>
+        <button type="button" class="btn primario" id="btn-compartir" hidden>Compartir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
