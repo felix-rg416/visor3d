@@ -1,0 +1,16 @@
+{
+  "pedido": "Danka",
+  "proyecto": "Recipiente cerámica 1",
+  "unidad": "mm",
+  "pruebas": [
+    {
+      "nombre": "Versión 1",
+      "archivo": "modelos/danka/recipiente1_01.stl"
+    },
+    {
+      "nombre": "Versión 3",
+      "archivo": "modelos/danka/recipiente1_03.stl",
+      "color": "#74D4FF"
+    }
+  ]
+}

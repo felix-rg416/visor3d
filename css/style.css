@@ -47,7 +47,9 @@ html, body {
   height: 100%;
   touch-action: none;
 }
-#visor.modo-dibujar #lienzo,
+#visor.modo-dibujar #lienzo { cursor: grab; }
+#visor.modo-dibujar #lienzo:active { cursor: grabbing; }
+#visor.modo-dibujar.sobre-modelo #lienzo,
 #visor.modo-medir #lienzo { cursor: crosshair; }
 
 .etiqueta-vista {
@@ -170,8 +172,6 @@ html, body {
 }
 .btn:hover { background: var(--fondo); }
 .btn.activo { background: var(--texto); color: #fff; }
-.btn.primario { background: var(--acento); color: #fff; }
-.btn.primario:hover { filter: brightness(1.08); }
 
 .color {
   width: 24px;
@@ -184,38 +184,6 @@ html, body {
 }
 .color.activo { box-shadow: 0 0 0 2px var(--texto); }
 #grosor { width: 80px; margin-left: 6px; }
-
-/* ---------- Modal de captura ---------- */
-#modal-captura {
-  border: none;
-  border-radius: 14px;
-  padding: 0;
-  width: min(560px, 94vw);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
-}
-#modal-captura::backdrop { background: rgba(0, 0, 0, 0.4); }
-.modal-contenido {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px;
-}
-.modal-contenido h2 { font-size: 17px; }
-.modal-contenido label { font-size: 13px; color: var(--tenue); }
-#comentario {
-  font: inherit;
-  font-size: 14px;
-  padding: 10px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
-  resize: vertical;
-}
-#vista-previa {
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid var(--borde);
-}
-.acciones { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ---------- Móvil ---------- */
 @media (max-width: 700px) {

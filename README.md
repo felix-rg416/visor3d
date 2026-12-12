@@ -1,6 +1,6 @@
-# Visor 3D para clientes
+# Visor 3D de pedidos
 
-Página para que tus clientes vean sus modelos 3D, los comparen, los midan y dibujen correcciones encima.
+Página para que cada pedido se pueda revisar en 3D: ver las pruebas, compararlas, medirlas y dibujar correcciones encima. Los comentarios llegan por WhatsApp con una captura de pantalla.
 
 ## Estructura
 
@@ -8,18 +8,18 @@ Página para que tus clientes vean sus modelos 3D, los comparen, los midan y dib
 index.html          → la página
 css/style.css       → estilos
 js/app.js           → visor (Three.js)
-clientes/*.json     → un archivo por cliente con sus pruebas
-modelos/<cliente>/  → los archivos 3D de cada cliente
+pedidos/*.json      → un archivo por pedido con sus pruebas
+modelos/<pedido>/   → los archivos 3D de cada pedido
 ```
 
-## Agregar un cliente nuevo
+## Agregar un pedido nuevo
 
 1. Crea la carpeta `modelos/juan/` y pon ahí sus archivos (`prueba1.stl`, `prueba2.stl`…).
-2. Copia `clientes/ejemplo.json` como `clientes/juan.json` y edítalo:
+2. Copia `pedidos/ejemplo.json` como `pedidos/juan.json` y edítalo:
 
 ```json
 {
-  "cliente": "Juan Pérez",
+  "pedido": "Trofeo Juan Pérez",
   "proyecto": "Figura para trofeo",
   "unidad": "mm",
   "pruebas": [
@@ -29,13 +29,13 @@ modelos/<cliente>/  → los archivos 3D de cada cliente
 }
 ```
 
-3. Sube los cambios y manda el link: `https://TU-USUARIO.github.io/visor3d/?c=juan`
+3. Sube los cambios y manda el link: `https://TU-USUARIO.github.io/visor3d/?p=juan`
 
 ### Opciones de cada prueba
 
 | Campo     | Obligatorio | Qué hace |
 |-----------|-------------|----------|
-| `nombre`  | sí | Lo que ve el cliente en el selector |
+| `nombre`  | sí | Lo que aparece en el selector de pruebas |
 | `archivo` | sí | Ruta al modelo |
 | `nota`    | no | Texto corto bajo el selector |
 | `color`   | no | Color del modelo (hex) |
@@ -69,4 +69,4 @@ cd visor3d
 python -m http.server 8000
 ```
 
-y abre `http://localhost:8000/?c=ejemplo`. También sirve la extensión *Live Server* de VS Code.
+y abre `http://localhost:8000/?p=ejemplo`. También sirve la extensión *Live Server* de VS Code.

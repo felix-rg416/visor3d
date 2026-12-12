@@ -17,8 +17,8 @@ const COLOR_MODELO = '#bdb8af';
 const COLOR_MEDIDA = '#111111';
 
 const AYUDAS = {
-  ver: 'Arrastra para girar · rueda o pellizco para zoom · clic derecho o dos dedos para mover',
-  dibujar: 'Dibuja directo sobre el modelo · cambia a "Ver" para girarlo',
+  ver: 'Arrastra para girar | Scroll o pellizco para zoom | Clic derecho o dos dedos para mover',
+  dibujar: 'Dibuja sobre el modelo · arrastra fuera de él para girarlo',
   medir: 'Toca dos puntos del modelo para medir la distancia entre ellos'
 };
 
@@ -26,7 +26,7 @@ const AYUDAS = {
    Estado
    ============================================================ */
 const estado = {
-  datos: null,          // contenido del JSON del cliente
+  datos: null,          // contenido del JSON del pedido
   modo: 'ver',
   color: '#e5322d',
   grosor: 5,
@@ -48,8 +48,7 @@ const visor = $('#visor');
 
 const renderer = new THREE.WebGLRenderer({
   canvas: lienzo,
-  antialias: true,
-  preserveDrawingBuffer: true // necesario para las capturas
+  antialias: true
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -93,19 +92,19 @@ function crearVista() {
 const vistas = [crearVista(), crearVista()];
 
 /* ============================================================
-   Carga de datos del cliente
+   Carga de datos del pedido
    ============================================================ */
 async function iniciar() {
   const parametros = new URLSearchParams(location.search);
-  const cliente = (parametros.get('c') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const pedido = (parametros.get('p') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 
-  if (!cliente) {
-    mostrarError('Este link no tiene un cliente asignado. Revisa que la dirección termine en ?c=nombre');
+  if (!pedido) {
+    mostrarError('Este link no tiene un pedido asignado. Revisa que la dirección termine en ?p=nombre');
     return;
   }
 
   try {
-    const respuesta = await fetch(`clientes/${cliente}.json`, { cache: 'no-store' });
+    const respuesta = await fetch(`pedidos/${pedido}.json`, { cache: 'no-store' });
     if (!respuesta.ok) throw new Error('No se encontró');
     estado.datos = await respuesta.json();
   } catch {
@@ -114,9 +113,9 @@ async function iniciar() {
   }
 
   const { datos } = estado;
-  $('#nombre-cliente').textContent = datos.cliente || cliente;
+  $('#nombre').textContent = datos.pedido || pedido;
   $('#nombre-proyecto').textContent = datos.proyecto || '';
-  document.title = `${datos.proyecto || 'Modelos'} · ${datos.cliente || cliente}`;
+  document.title = `${datos.proyecto || 'Modelos'} · ${datos.pedido || pedido}`;
 
   $$('.selector-prueba').forEach((sel) => {
     datos.pruebas.forEach((prueba, i) => sel.add(new Option(prueba.nombre, i)));
@@ -441,7 +440,7 @@ function agregarPuntoTrazo(choque) {
   const p = choque.punto.clone().addScaledVector(choque.normal, radio * 0.004);
 
   if (!trazo.linea) {
-    // Punto inicial visible aunque el cliente solo toque
+    // Punto inicial visible aunque solo se toque
     const punta = new THREE.Mesh(
       new THREE.SphereGeometry(radio * 0.006 * (estado.grosor / 5), 12, 12),
       new THREE.MeshBasicMaterial({ color: estado.color })
@@ -518,20 +517,34 @@ function registrarPuntoMedida(choque) {
    ============================================================ */
 let inicioToque = null;
 
+// Se escucha en fase de captura para correr ANTES que OrbitControls:
+// en modo dibujar, si el puntero cae sobre el modelo se dibuja y se bloquea
+// el giro; si cae fuera del modelo, OrbitControls lo recibe y gira la cámara.
 lienzo.addEventListener('pointerdown', (e) => {
+  if (estado.modo === 'dibujar' && estado.trazo) {
+    e.stopImmediatePropagation(); // un segundo dedo no gira mientras se dibuja
+    return;
+  }
   if (e.button !== 0) return;
   inicioToque = { x: e.clientX, y: e.clientY };
 
   if (estado.modo === 'dibujar') {
     const choque = puntoBajoPuntero(e);
-    if (!choque) return;
+    if (!choque) return; // fuera del modelo: deja que la cámara gire
+    e.stopImmediatePropagation();
     lienzo.setPointerCapture(e.pointerId);
     iniciarTrazo(choque);
   }
-});
+}, { capture: true });
 
 lienzo.addEventListener('pointermove', (e) => {
   const trazo = estado.trazo;
+
+  // Cursor: lápiz sobre el modelo, mano fuera de él
+  if (estado.modo === 'dibujar' && !trazo && e.buttons === 0) {
+    visor.classList.toggle('sobre-modelo', !!puntoBajoPuntero(e));
+  }
+
   if (!trazo) return;
   const choque = puntoBajoPuntero(e, trazo.vista);
   if (!choque) {
@@ -569,7 +582,7 @@ function cambiarModo(modo) {
   visor.classList.toggle('modo-medir', modo === 'medir');
   $('#opciones-dibujo').hidden = modo !== 'dibujar';
   $('#ayuda').textContent = AYUDAS[modo];
-  controles.enabled = modo !== 'dibujar';
+  visor.classList.remove('sobre-modelo');
 
   if (modo !== 'medir' && estado.medidaPendiente) {
     const p = estado.medidaPendiente;
@@ -659,152 +672,6 @@ function actualizarPanelMedidas() {
       })
   );
 }
-
-/* ============================================================
-   Captura
-   ============================================================ */
-const modal = $('#modal-captura');
-let fotograma = null;   // copia del render 3D
-let blobCaptura = null;
-
-function partirTexto(ctx, texto, anchoMax) {
-  const lineas = [];
-  texto.split('\n').forEach((parrafo) => {
-    let linea = '';
-    parrafo.split(' ').forEach((palabra) => {
-      const prueba = linea ? `${linea} ${palabra}` : palabra;
-      if (ctx.measureText(prueba).width > anchoMax && linea) {
-        lineas.push(linea);
-        linea = palabra;
-      } else {
-        linea = prueba;
-      }
-    });
-    lineas.push(linea);
-  });
-  return lineas.filter((l, i, arr) => l || i < arr.length - 1);
-}
-
-function componerCaptura() {
-  const escala = fotograma.width / lienzo.clientWidth;
-  const margen = 20 * escala;
-  const comentario = $('#comentario').value.trim();
-
-  const c = document.createElement('canvas');
-  const ctx = c.getContext('2d');
-  const fuenteTexto = `${15 * escala}px Inter, system-ui, sans-serif`;
-  ctx.font = fuenteTexto;
-  const lineas = comentario ? partirTexto(ctx, comentario, fotograma.width - margen * 2) : [];
-  const altoLinea = 21 * escala;
-  const altoPie = margen * 2 + 20 * escala + (lineas.length ? lineas.length * altoLinea + 8 * escala : 0);
-
-  c.width = fotograma.width;
-  c.height = fotograma.height + altoPie;
-
-  ctx.drawImage(fotograma, 0, 0);
-
-  // Nombre de cada prueba sobre su mitad de la imagen
-  const anchoMitad = estado.comparar ? c.width / 2 : c.width;
-  vistasVisibles().forEach((v, i) => {
-    if (v.indicePrueba < 0) return;
-    const nombre = estado.datos.pruebas[v.indicePrueba].nombre;
-    ctx.font = `600 ${15 * escala}px Inter, system-ui, sans-serif`;
-    const w = ctx.measureText(nombre).width + 20 * escala;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.roundRect(i * anchoMitad + margen, margen, w, 30 * escala, 8 * escala);
-    ctx.fill();
-    ctx.fillStyle = '#1d1d1b';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(nombre, i * anchoMitad + margen + 10 * escala, margen + 15 * escala);
-  });
-  if (estado.comparar) {
-    ctx.fillStyle = '#d9d5ce';
-    ctx.fillRect(c.width / 2, 0, Math.max(1, escala), fotograma.height);
-  }
-
-  // Pie con datos y comentario
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, fotograma.height, c.width, altoPie);
-  ctx.textBaseline = 'top';
-  let y = fotograma.height + margen;
-
-  const fecha = new Date().toLocaleDateString('es-CL');
-  ctx.font = `600 ${14 * escala}px Inter, system-ui, sans-serif`;
-  ctx.fillStyle = '#77736c';
-  ctx.fillText(`${estado.datos.cliente || ''} · ${estado.datos.proyecto || ''} · ${fecha}`, margen, y);
-  y += 20 * escala + 8 * escala;
-
-  ctx.font = fuenteTexto;
-  ctx.fillStyle = '#1d1d1b';
-  lineas.forEach((l) => {
-    ctx.fillText(l, margen, y);
-    y += altoLinea;
-  });
-
-  c.toBlob((blob) => {
-    blobCaptura = blob;
-    const img = $('#vista-previa');
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.src = URL.createObjectURL(blob);
-    actualizarBotonCompartir();
-  }, 'image/png');
-}
-
-function nombreArchivo() {
-  const limpiar = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const nombres = vistasVisibles().filter((v) => v.indicePrueba >= 0).map((v) => estado.datos.pruebas[v.indicePrueba].nombre).join('-vs-');
-  const fecha = new Date().toISOString().slice(0, 10);
-  return `${limpiar(estado.datos.cliente)}_${limpiar(nombres)}_${fecha}.png`;
-}
-
-function archivoCaptura() {
-  return new File([blobCaptura], nombreArchivo(), { type: 'image/png' });
-}
-
-function actualizarBotonCompartir() {
-  const puede = !!(navigator.canShare && blobCaptura && navigator.canShare({ files: [archivoCaptura()] }));
-  $('#btn-compartir').hidden = !puede;
-}
-
-$('#btn-captura').addEventListener('click', () => {
-  renderizar();
-  fotograma = document.createElement('canvas');
-  fotograma.width = lienzo.width;
-  fotograma.height = lienzo.height;
-  fotograma.getContext('2d').drawImage(lienzo, 0, 0);
-  componerCaptura();
-  modal.showModal();
-});
-
-let esperaComentario;
-$('#comentario').addEventListener('input', () => {
-  clearTimeout(esperaComentario);
-  esperaComentario = setTimeout(componerCaptura, 250);
-});
-
-$('#btn-cerrar').addEventListener('click', () => modal.close());
-
-$('#btn-descargar').addEventListener('click', () => {
-  if (!blobCaptura) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blobCaptura);
-  a.download = nombreArchivo();
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-});
-
-$('#btn-compartir').addEventListener('click', async () => {
-  try {
-    await navigator.share({
-      files: [archivoCaptura()],
-      title: estado.datos.proyecto || 'Corrección',
-      text: $('#comentario').value.trim()
-    });
-  } catch {
-    /* el cliente canceló */
-  }
-});
 
 /* ============================================================
    Utilidades
